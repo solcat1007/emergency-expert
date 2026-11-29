@@ -1,0 +1,12 @@
+{
+  "name": "急救处置指导专家系统",
+  "short_name": "急救专家",
+  "description": "情况类型 · 意识 · 呼吸 · 出血 · 环境 · 物资 → 推理紧急程度分级与按顺序处置步骤",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#7f1d1d",
+  "theme_color": "#7f1d1d",
+  "lang": "zh-CN",
+  "icons": []
+}
