@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>急救处置指导专家系统 · SOLCAT</title>
+<meta name="description" content="情况类型 · 意识 · 呼吸 · 出血 · 环境 · 物资 → 推理紧急程度分级与按顺序处置步骤">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7f1d1d">
+<style>
+  :root{
+    --accent:#dc2626;--accent2:#f97316;--ok:#22c55e;--warn:#f59e0b;--danger:#ef4444;
+    --bg1:#7f1d1d;--bg2:#991b1b;--bg3:#450a0a;
+    --panel:rgba(255,255,255,.94);--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));min-height:100vh;line-height:1.6}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+  header.hero{color:#fff;text-align:center;padding:26px 12px 18px}
+  .hero .logo{font-size:52px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.3));animation:float 3s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .hero h1{margin:8px 0 4px;font-size:clamp(24px,5vw,38px);letter-spacing:1px;
+    background:linear-gradient(90deg,#fff,#ddd6fe);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:4px 0;color:#e0e7ff;font-size:15px}
+  .hero .subsub{font-size:12.5px;color:#c7d2fe}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;
+    padding:5px 13px;font-size:12px;color:#e0e7ff;backdrop-filter:blur(6px)}
+  .badge.hot{background:rgba(239,68,68,.22);border-color:rgba(252,165,165,.6);color:#fee2e2}
+  .disclaimer{max-width:980px;margin:6px auto 20px;padding:13px 18px;border-radius:14px;font-size:13.5px;
+    background:rgba(254,243,199,.95);border:1.5px solid #fcd34d;color:#92400e;text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .disclaimer.danger{background:rgba(254,226,226,.96);border-color:#fca5a5;color:#991b1b;font-weight:600}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border-radius:18px;box-shadow:0 18px 45px rgba(0,0,0,.22);overflow:hidden}
+  .card .head{padding:16px 20px;background:linear-gradient(100deg,var(--accent),var(--accent2));color:#fff;
+    display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  .card .head .n{margin-left:auto;font-size:12px;font-weight:500;opacity:.9}
+  .card .body{padding:18px 20px}
+  .group{margin-bottom:18px}.group:last-child{margin-bottom:0}
+  .group h3{font-size:14px;margin:0 0 9px;color:#374151;display:flex;align-items:center;gap:7px}
+  .group h3::before{content:"";width:4px;height:15px;border-radius:4px;background:var(--accent)}
+  .hint{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{position:relative;cursor:pointer;user-select:none}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip span{display:inline-block;padding:7px 13px;border:1.5px solid var(--line);border-radius:999px;
+    background:#fff;color:#4b5563;font-size:13px;transition:.18s}
+  .chip:hover span{border-color:var(--accent);transform:translateY(-1px)}
+  .chip input:checked+span{background:linear-gradient(100deg,var(--accent),var(--accent2));
+    border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+  input[type=text]{width:100%;padding:10px 13px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:14px;font-family:inherit;outline:none;transition:.18s}
+  input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  button{cursor:pointer;font-family:inherit;font-size:14px;font-weight:600;border:0;border-radius:11px;padding:11px 20px;transition:.18s}
+  .btn-main{color:#fff;background:linear-gradient(100deg,var(--accent),var(--accent2));box-shadow:0 8px 20px rgba(0,0,0,.2)}
+  .btn-main:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.3)}
+  .btn-ghost{background:#f3f4f6;color:#4b5563}.btn-ghost:hover{background:#e5e7eb}
+  .btn-small{padding:7px 13px;font-size:12px;background:#eef2ff;color:#4338ca}
+  .empty{color:var(--muted);text-align:center;padding:36px 10px;font-size:14px}
+  .empty .big{font-size:40px;display:block;margin-bottom:8px;opacity:.5}
+  .res-card{border:1px solid var(--line);border-radius:13px;padding:13px 15px;margin-bottom:11px;background:#fff;
+    animation:slide .35s ease both}
+  @keyframes slide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .res-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .res-name{font-weight:700;font-size:15px}.res-cf{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;color:var(--accent)}
+  .bar{height:8px;border-radius:99px;background:#eef1f5;margin-top:9px;overflow:hidden}
+  .bar>i{display:block;height:100%;border-radius:99px;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1);
+    background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .cf-note{font-size:11px;color:var(--muted);margin-top:5px}
+  .advice{background:#fff;border-left:3px solid var(--accent);border-radius:0 10px 10px 0;
+    padding:10px 13px;margin-bottom:9px;font-size:13.5px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+  .advice .cf{float:right;color:var(--muted);font-size:11px;margin-left:8px}
+  .timeline{position:relative;padding-left:26px;margin-top:8px}
+  .timeline::before{content:"";position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:var(--line)}
+  .step{position:relative;margin-bottom:11px;font-size:12.5px;animation:slide .3s ease both}
+  .step::before{content:"";position:absolute;left:-22px;top:6px;width:10px;height:10px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.16)}
+  .step.fire::before{background:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+  .step.assert::before{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.16)}
+  .step.stop::before{background:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.16)}
+  .step .k{display:inline-block;min-width:52px;font-size:10px;font-weight:700;letter-spacing:.5px;
+    text-transform:uppercase;color:var(--muted)}
+  .step.fire .k{color:#7c3aed}.step.assert .k{color:#059669}
+  .panel-full{margin-top:20px}
+  .devbox{display:none}.devbox.on{display:block}
+  .rule-row{display:flex;gap:10px;padding:7px 10px;border-bottom:1px dashed var(--line);font-size:12px}
+  .rule-row:last-child{border-bottom:0}
+  .rule-row code{color:#7c3aed;font-weight:700;min-width:96px}
+  .rule-row .cf{margin-left:auto;color:var(--muted)}
+  .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7}
+  footer{text-align:center;color:#e0e7ff;font-size:12px;margin-top:26px;padding:0 10px}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);background:#111827;color:#fff;
+    padding:12px 22px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:99;
+    box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="logo">🚑</div>
+    <h1>急救处置指导专家系统</h1>
+    <p>情况类型 · 意识 · 呼吸 · 出血 · 环境 · 物资 → 推理紧急程度分级与按顺序处置步骤</p>
+    <p class="subsub">基于产生式规则 + MYCIN CF 的院前急救科普内核</p>
+    <div class="badges">
+      <span class="badge">⚙️ 规则驱动 · 非问卷树</span>
+      <span class="badge">🔍 全程推理轨迹</span>
+      <span class="badge hot">⚠️ 仅供科普 · 紧急情况立即拨打 120</span>
+    </div>
+  </header>
+
+  <div class="disclaimer danger">⚠️ 强免责声明：本系统仅供急救知识科普与情景演练，不能替代专业医疗救助、诊断或治疗。真实紧急情况请立即拨打 120，并严格遵从急救人员与医生的指导。</div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="head">🧩 现场情况 <span class="n" id="factCount">已选 0 项</span></div>
+      <div class="body">
+        <div id="factGroups"></div>
+        <div class="actions">
+          <button class="btn-main" id="runBtn">▶ 开始推理</button>
+          <button class="btn-ghost" id="resetBtn">↺ 重置</button>
+          <button class="btn-ghost" id="demoBtn">💡 填入示例</button>
+        </div>
+        <p class="note">提示：选择情况类型、伤者状态、环境与可用物资，点击「开始推理」获取分级与按顺序处置步骤。再次强调：真实急救请立即拨打 120。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="head">🚦 紧急程度分级 <span class="n" id="kbSize"></span></div>
+      <div class="body" id="results">
+        <div class="empty"><span class="big">🚑</span>未匹配到明确分级<br>请补全情况类型与伤者状态</div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card panel-full">
+    <div class="head">🧭 推理轨迹时间线 <span class="n" id="traceCount"></span></div>
+    <div class="body" id="trace"><div class="empty">推理过程将逐步记录在此</div></div>
+  </section>
+
+  <section class="card panel-full">
+    <div class="head">🔁 反向链演示 <span class="n">目标驱动 · 看看需要哪些事实</span></div>
+    <div class="body">
+      <div class="actions">
+        <select id="goalSelect" style="flex:1;min-width:180px;padding:10px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit"></select>
+        <button class="btn-small" id="backBtn">验证目标是否可证明</button>
+      </div>
+      <div id="backResult" class="note"></div>
+    </div>
+  </section>
+
+  <section class="card panel-full devbox" id="devbox">
+    <div class="head">🛠 开发者模式 <span class="n">Konami ↑↑↓↓←→←→BA</span></div>
+    <div class="body" id="devRules"></div>
+  </section>
+
+  <footer>
+    ⚠️ 强免责声明：仅供急救知识科普，不能替代专业医疗救助，紧急情况立即拨打 120。<br>
+    SOLCAT Expert Systems Lab · Powered by rule engine &amp; MYCIN CF
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================================================================
+ * SOLCAT Expert Engine — 浏览器版专家系统推理内核 v2.1
+ * 忠实移植自 Python core.py：正向链/反向链、MYCIN CF、冲突消解、解释追踪
+ * 零依赖，可直接 <script src> 或内联。全局导出 ExpertEngine / EE。
+ * =================================================================== */
+(function (global) {
+  'use strict';
+
+  // ---------- CF 代数（MYCIN）----------
+  const CF = {
+    combine(a, b) {
+      if (a >= 0 && b >= 0) return a + b - a * b;
+      if (a < 0 && b < 0) return a + b + a * b;
+      const denom = 1 - Math.min(Math.abs(a), Math.abs(b));
+      return denom === 0 ? 0 : (a + b) / denom;
+    },
+    repeat(cf, n) {
+      // n 条独立证据支持同一结论
+      let r = 0;
+      for (let i = 0; i < n; i++) r = CF.combine(r, cf);
+      return r;
+    },
+    conjunction(...cfs) { return cfs.length ? Math.min(...cfs) : 0; },
+    disjunction(...cfs) { return cfs.length ? Math.max(...cfs) : 0; }
+  };
+
+  // ---------- 操作符 ----------
+  const OP = {
+    EQ: '==', NE: '!=', GT: '>', GE: '>=', LT: '<', LE: '<=',
+    IN: 'in', CONTAINS: 'contains', MATCH: 'match', TRUE: 'true'
+  };
+
+  function compareOp(v, op, target) {
+    try {
+      switch (op) {
+        case OP.EQ: return v === target;
+        case OP.NE: return v !== target;
+        case OP.GT: return v > target;
+        case OP.GE: return v >= target;
+        case OP.LT: return v < target;
+        case OP.LE: return v <= target;
+        case OP.IN: return Array.isArray(target) && target.includes(v);
+        case OP.CONTAINS: return (typeof v === 'string' || Array.isArray(v)) && v.includes(target);
+        case OP.MATCH: return new RegExp(target).test(String(v));
+        case OP.TRUE: return !!v;
+        default: return v === target;
+      }
+    } catch (e) { return false; }
+  }
+
+  // ---------- Fact ----------
+  class Fact {
+    constructor(key, value = true, cf = 1.0, source = 'user') {
+      this.key = key;
+      this.value = value;
+      this.cf = Math.max(-1, Math.min(1, Number(cf)));
+      this.source = source;
+      this.timestamp = Date.now();
+    }
+    condition(key, op, target) { return this.key === key && compareOp(this.value, op, target); }
+  }
+
+  // ---------- Condition / Action / Rule ----------
+  // cond(key, op, value, {required, negate})  —— op 用 OP 常量或字符串
+  function cond(key, op, value, opt = {}) {
+    return { key, op: op || OP.EQ, value: value === undefined ? true : value,
+             required: opt.required !== false, negate: !!opt.negate };
+  }
+  function act(key, value = true, cf = 1.0, type = 'assert') {
+    return { key, value, cf, type };
+  }
+  // rule(id, name, conditions, actions, {cf, priority, desc, tags})
+  function rule(id, name, conditions, actions, opt = {}) {
+    return { id, name: name || '', conditions, actions,
+             cf: opt.cf === undefined ? 1.0 : opt.cf,
+             priority: opt.priority || 0, description: opt.desc || '',
+             tags: opt.tags || [], enabled: opt.enabled !== false,
+             _sigs: new Set() };
+  }
+
+  function condEvaluate(c, facts) {
+    let best = 0;
+    for (const f of facts) {
+      if (f.condition(c.key, c.op, c.value)) {
+        const hit = Math.abs(f.cf);
+        if (hit > best) best = hit;
+      }
+    }
+    let ok = best > 0;
+    if (c.negate) ok = !ok;
+    return [ok, ok ? best : 0];
+  }
+
+  function ruleEvaluate(r, facts) {
+    const cfs = [];
+    for (const c of r.conditions) {
+      const [ok, cf] = condEvaluate(c, facts);
+      if (c.required && !ok) return [false, 0];
+      if (ok) cfs.push(cf);
+    }
+    return cfs.length ? [true, Math.min(...cfs)] : [false, 0];
+  }
+
+  // ---------- Explanation ----------
+  class Explanation {
+    constructor() { this.steps = []; this._n = 0; }
+    log(kind, message, ruleId = null, detail = {}) {
+      this.steps.push({ step: ++this._n, kind, rule_id: ruleId, message, detail, timestamp: Date.now() });
+    }
+    why(key) {
+      const out = [`=== 为什么得到「${key}」 ===`];
+      const hits = this.steps.filter(s => s.message.includes(key) || JSON.stringify(s.detail).includes(key));
+      if (!hits.length) return out.concat(['  (无相关步骤)']);
+      return out.concat(hits.map(s => `  步骤${s.step} [${s.kind}] ${s.message}`));
+    }
+    how(ruleId) {
+      const out = [`=== 规则 ${ruleId} 触发记录 ===`];
+      const hits = this.steps.filter(s => s.rule_id === ruleId);
+      return out.concat(hits.length ? hits.map(s => `  步骤${s.step} ${s.message}`) : ['  (未触发)']);
+    }
+    timeline() { return this.steps.map(s => `${String(s.step).padStart(3)}. [${s.kind.padEnd(8)}] ${s.message}`); }
+  }
+
+  // ---------- KnowledgeBase ----------
+  class KnowledgeBase {
+    constructor(name = '未命名知识库', description = '') {
+      this.name = name; this.description = description;
+      this.version = '2.1'; this.author = 'SOLCAT Expert Systems Lab';
+      this.rules = []; this.egg = null; this.meta = {};
+    }
+    add(r) { this.rules.push(r); return this; }
+    get length() { return this.rules.length; }
+    toJSON() {
+      return JSON.stringify({
+        name: this.name, description: this.description, version: this.version,
+        author: this.author, egg: this.egg, meta: this.meta,
+        rules: this.rules.map(r => ({
+          id: r.id, name: r.name, cf: r.cf, priority: r.priority,
+          description: r.description, tags: r.tags, enabled: r.enabled,
+          conditions: r.conditions, actions: r.actions
+        }))
+      }, null, 2);
+    }
+    static fromJSON(s) {
+      const d = typeof s === 'string' ? JSON.parse(s) : s;
+      const kb = new KnowledgeBase(d.name, d.description);
+      kb.version = d.version || '2.1'; kb.author = d.author || '';
+      kb.egg = d.egg || null; kb.meta = d.meta || {};
+      (d.rules || []).forEach(r => kb.add(rule(r.id, r.name, r.conditions || [], r.actions || [], r)));
+      return kb;
+    }
+  }
+
+  // ---------- InferenceEngine ----------
+  class InferenceEngine {
+    constructor(kb = new KnowledgeBase(), opt = {}) {
+      this.kb = kb;
+      this.strategy = opt.strategy || 'priority'; // priority/recency/specificity/random
+      this.maxIterations = opt.maxIterations || 100;
+      this.explanation = new Explanation();
+      this.reset();
+    }
+    reset() {
+      this.explanation = new Explanation();
+      this.kb.rules.forEach(r => r._sigs = new Set());
+    }
+    _assert(wm, fact, source) {
+      const key = fact.key;
+      if (!wm.has(key)) {
+        const f = new Fact(key, fact.value, fact.cf, source || fact.source || 'user');
+        wm.set(key, f);
+        this.explanation.log('assert', `写入事实「${key}」= ${JSON.stringify(f.value)} (CF=${f.cf.toFixed(2)})`, null, { key, value: f.value, cf: f.cf });
+        return true;
+      }
+      const old = wm.get(key);
+      // 同值：合并 CF；不同值：CF 高者覆盖
+      if (JSON.stringify(old.value) === JSON.stringify(fact.value)) {
+        const merged = CF.combine(old.cf, fact.cf);
+        const changed = Math.abs(merged - old.cf) > 1e-6;
+        old.cf = merged;
+        if (changed) this.explanation.log('merge', `合并证据「${key}」CF→${merged.toFixed(2)}`, null, { key, cf: merged });
+        return changed;
+      }
+      if (fact.cf > old.cf) {
+        wm.set(key, new Fact(key, fact.value, fact.cf, source || fact.source || 'rule'));
+        this.explanation.log('override', `事实「${key}」被更高置信度结论覆盖`, null, { key, cf: fact.cf });
+        return true;
+      }
+      return false;
+    }
+    _signature(r, wm) {
+      return r.conditions.map(c => {
+        const f = wm.get(c.key);
+        return f ? `${c.key}:${JSON.stringify(f.value)}` : `${c.key}:none`;
+      }).join('|');
+    }
+    _score(r, wm, condCf, it) {
+      switch (this.strategy) {
+        case 'specificity': return r.conditions.length * 100 + condCf;
+        case 'recency': {
+          const f = wm.get(r.conditions[0] && r.conditions[0].key);
+          return f ? f.timestamp : it;
+        }
+        case 'random': return Math.random();
+        default: return (r.priority || 0) * 1000 + condCf * 10 + (100 - it);
+      }
+    }
+    _fire(r, condCf, wm, it) {
+      this.explanation.log('fire', `触发规则 [${r.id}] ${r.name} (条件CF=${condCf.toFixed(2)})`, r.id, { rule: r.id });
+      let produced = false;
+      for (const a of r.actions) {
+        const strength = Math.min(Math.abs(condCf), 1) * Math.abs(r.cf) * Math.abs(a.cf === undefined ? 1 : a.cf);
+        if (a.type === 'recommend' || a.type === 'advice') {
+          // 建议类：追加而非覆盖
+          const recKey = `${a.key}#${r.id}`;
+          if (this._assert(wm, new Fact(recKey, a.value, strength, 'rule:' + r.id), 'rule')) produced = true;
+        } else {
+          if (this._assert(wm, new Fact(a.key, a.value, strength, 'rule:' + r.id), 'rule')) produced = true;
+        }
+      }
+      return produced;
+    }
+    forward(facts = [], goalKey = null) {
+      this.reset();
+      const wm = new Map();
+      (facts || []).forEach(f => this._assert(wm, f instanceof Fact ? f : new Fact(f.key, f.value, f.cf, f.source), 'user'));
+      this.explanation.log('start', `正向链推理开始（初始事实 ${wm.size}，规则 ${this.kb.rules.length}，策略 ${this.strategy}）`);
+      for (let it = 1; it <= this.maxIterations; it++) {
+        const agenda = [];
+        for (const r of this.kb.rules) {
+          if (!r.enabled) continue;
+          const [ok, condCf] = ruleEvaluate(r, Array.from(wm.values()));
+          if (!ok || condCf <= 0) continue;
+          const sig = this._signature(r, wm);
+          if (r._sigs.has(sig)) continue;
+          agenda.push([this._score(r, wm, condCf, it), r, condCf]);
+        }
+        if (!agenda.length) { this.explanation.log('stop', `第 ${it} 轮：无可触发规则，推理结束`); break; }
+        agenda.sort((a, b) => b[0] - a[0]);
+        const [, r, condCf] = agenda[0];
+        r._sigs.add(this._signature(r, wm));
+        const produced = this._fire(r, condCf, wm, it);
+        if (!produced) { this.explanation.log('stop', '无新结论，推理收敛'); break; }
+        if (goalKey && wm.has(goalKey)) { this.explanation.log('goal', `目标「${goalKey}」已达成`); break; }
+      }
+      return wm;
+    }
+    backward(goal, facts = []) {
+      this.reset();
+      const wm = new Map();
+      (facts || []).forEach(f => this._assert(wm, f instanceof Fact ? f : new Fact(f.key, f.value, f.cf, f.source), 'user'));
+      const visited = new Set();
+      const prove = (g, depth) => {
+        if (depth > 30 || visited.has(g)) return false;
+        visited.add(g);
+        if (wm.has(g)) return true;
+        // 找结论中含 goal 的规则
+        for (const r of this.kb.rules) {
+          const hit = r.actions.some(a => a.key === g);
+          if (!hit) continue;
+          const ok = r.conditions.every(c => prove(c.key, depth + 1) || wm.has(c.key));
+          if (ok) {
+            this.explanation.log('backward', `反向链证明「${g}」← 规则[${r.id}]`, r.id);
+            this._fire(r, 1.0, wm, depth);
+            return true;
+          }
+        }
+        return false;
+      };
+      const result = prove(goal, 0);
+      this.explanation.log('conclusion', `反向链目标「${goal}」${result ? '可证明' : '无法证明'}`);
+      return { proved: result, wm };
+    }
+    // 便捷：把 Map 转成结论对象（按前缀分组）
+    results(wm) {
+      const out = {};
+      for (const [k, f] of wm) {
+        if (k.includes('#') && ['建议','advice','recommend','description'].some(x => k.includes(x))) continue;
+        out[k] = { value: f.value, cf: Number(f.cf.toFixed(3)), source: f.source };
+      }
+      return out;
+    }
+    // 便捷：提取所有建议
+    advice(wm) {
+      const out = [];
+      for (const [k, f] of wm) {
+        if (k.startsWith('建议') || k.startsWith('advice') || k.startsWith('recommend')) {
+          out.push({ text: f.value, cf: Number(f.cf.toFixed(3)) });
+        }
+      }
+      return out.sort((a, b) => b.cf - a.cf);
+    }
+  }
+
+  // ---------- 导出 ----------
+  const API = { CF, OP, Fact, cond, act, rule, condEvaluate, ruleEvaluate,
+                Explanation, KnowledgeBase, InferenceEngine, version: '2.1' };
+  global.ExpertEngine = API;
+  global.EE = API; // 短别名
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+const DOMAIN_KB = {"name":"急救处置指导专家系统","description":"基于情况类型、意识、呼吸、出血、环境与物资，推理院前急救分级与处置步骤 —— 仅供科普，紧急情况立即拨打 120","version":"2.1","author":"SOLCAT Expert Systems Lab","rules":[{"id":"EM-01","name":"小面积烫伤","conditions":[{"key":"紧急情况类型","op":"==","value":"烫伤","required":true,"negate":false},{"key":"意识状态","op":"in","value":["清醒"],"required":true,"negate":false}],"actions":[{"key":"分级:中度（冷却处理后观察）","value":"中度（冷却处理后观察）","cf":1.0,"type":"assert"},{"key":"建议·EM-01","value":"① 立即用流动冷水冲 15–20 分钟降温；② 小心脱去衣物，粘连处不要硬撕；③ 用干净纱布或保鲜膜轻轻覆盖；④ 不要涂牙膏、酱油或酒精。若起泡或面积扩大，及时就医。","cf":1.0,"type":"recommend"}],"cf":0.9,"priority":10,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-02","name":"烫伤伴意识异常","conditions":[{"key":"紧急情况类型","op":"==","value":"烫伤","required":true,"negate":false},{"key":"意识状态","op":"in","value":["模糊","昏迷"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即拨打 120）","value":"危急（立即拨打 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-02","value":"① 立即拨打 120；② 在保证自身安全下用流动冷水持续降温；③ 不要撕脱粘连衣物、不要刺破水泡；④ 用干净布覆盖保暖，原地等待急救，不要自行 驾车 送医。","cf":1.0,"type":"recommend"}],"cf":0.94,"priority":15,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-03","name":"工业/化学烫伤","conditions":[{"key":"紧急情况类型","op":"==","value":"烫伤","required":true,"negate":false},{"key":"环境","op":"in","value":["工厂工地"],"required":true,"negate":false}],"actions":[{"key":"分级:紧急（尽快就医并拨打 120）","value":"紧急（尽快就医并拨打 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-03","value":"① 立即脱离热源/化学品，拨打 120；② 化学灼伤用大量流动清水冲洗至少 20 分钟（生石灰先扫粉再冲）；③ 保留化学品容器给医生；④ 不要擅自中和处理。","cf":1.0,"type":"recommend"}],"cf":0.92,"priority":14,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-04","name":"少量出血割伤","conditions":[{"key":"紧急情况类型","op":"==","value":"割伤","required":true,"negate":false},{"key":"出血情况","op":"==","value":"少量","required":true,"negate":false}],"actions":[{"key":"分级:轻度（自行处理后观察）","value":"轻度（自行处理后观察）","cf":1.0,"type":"assert"},{"key":"建议·EM-04","value":"① 用清水冲洗伤口；② 用干净纱布直接压迫至止血；③ 碘伏由内向外消毒；④ 贴上创可贴或包扎，保持干燥，注意红肿热痛等感染迹象。","cf":1.0,"type":"recommend"}],"cf":0.88,"priority":8,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-05","name":"大量出血割伤","conditions":[{"key":"紧急情况类型","op":"==","value":"割伤","required":true,"negate":false},{"key":"出血情况","op":"==","value":"大量","required":true,"negate":false}],"actions":[{"key":"分级:紧急（立即压迫止血并拨打 120）","value":"紧急（立即压迫止血并拨打 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-05","value":"① 立即拨打 120；② 用干净布/纱布直接、持续压迫伤口，不要反复揭开查看；③ 抬高伤肢高于心脏；④ 浸透的布不要取下，继续加层压迫；⑤ 仅在失控大出血且经培训时使用止血带并记录时间。","cf":1.0,"type":"recommend"}],"cf":0.95,"priority":17,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-06","name":"闭合性骨折","conditions":[{"key":"紧急情况类型","op":"==","value":"骨折","required":true,"negate":false},{"key":"意识状态","op":"in","value":["清醒"],"required":true,"negate":false}],"actions":[{"key":"分级:中度（固定后就医）","value":"中度（固定后就医）","cf":1.0,"type":"assert"},{"key":"建议·EM-06","value":"① 让伤者保持原位不动；② 用夹板或硬物固定伤处上下两个关节，垫软布；③ 冰敷消肿，抬高患肢；④ 不要尝试复位或揉按；⑤ 尽快送医拍片。","cf":1.0,"type":"recommend"}],"cf":0.89,"priority":10,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-07","name":"开放性骨折伴大出血","conditions":[{"key":"紧急情况类型","op":"==","value":"骨折","required":true,"negate":false},{"key":"出血情况","op":"==","value":"大量","required":true,"negate":false}],"actions":[{"key":"分级:危急（立即拨打 120）","value":"危急（立即拨打 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-07","value":"① 立即拨打 120；② 先直接压迫止血，用干净布覆盖外露骨端，不要回纳；③ 在牵引下小心固定伤肢；④ 保暖并持续观察意识呼吸，等待专业救援。","cf":1.0,"type":"recommend"}],"cf":0.95,"priority":17,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-08","name":"噎食但可咳嗽","conditions":[{"key":"紧急情况类型","op":"==","value":"噎食窒息","required":true,"negate":false},{"key":"呼吸状态","op":"in","value":["正常"],"required":true,"negate":false}],"actions":[{"key":"分级:中度（鼓励咳嗽并密切观察）","value":"中度（鼓励咳嗽并密切观察）","cf":1.0,"type":"assert"},{"key":"建议·EM-08","value":"① 鼓励伤者用力咳嗽，不要盲目拍背或抠取；② 若可咳出异物则观察呼吸；③ 若咳嗽无力、不能说话或出现发绀，立即升级为海姆立克并拨打 120。","cf":1.0,"type":"recommend"}],"cf":0.86,"priority":9,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-09","name":"噎食伴呼吸困难","conditions":[{"key":"紧急情况类型","op":"==","value":"噎食窒息","required":true,"negate":false},{"key":"呼吸状态","op":"in","value":["困难","停止"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即海姆立克并拨打 120）","value":"危急（立即海姆立克并拨打 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-09","value":"① 立即拨打 120；② 对清醒成人施海姆立克腹部冲击（孕妇/肥胖者用胸部冲击），直至异物排出；③ 若失去意识，立即开始 CPR 并清除口腔可见异物；④ 不要做盲目手指抠挖。","cf":1.0,"type":"recommend"}],"cf":0.96,"priority":18,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-10","name":"轻症中暑","conditions":[{"key":"紧急情况类型","op":"==","value":"中暑","required":true,"negate":false},{"key":"环境","op":"in","value":["户外","公共场所"],"required":true,"negate":false}],"actions":[{"key":"分级:中度（转移降温并观察）","value":"中度（转移降温并观察）","cf":1.0,"type":"assert"},{"key":"建议·EM-10","value":"① 迅速转移到阴凉通风处，解开衣物；② 用冷水擦拭、扇风降温；③ 清醒者少量多次补充淡盐水；④ 若出现高热、意识改变，按热射病处理并拨打 120。","cf":1.0,"type":"recommend"}],"cf":0.87,"priority":10,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-11","name":"热射病（重症中暑）","conditions":[{"key":"紧急情况类型","op":"==","value":"中暑","required":true,"negate":false},{"key":"意识状态","op":"in","value":["模糊","昏迷"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即拨打 120 快速降温）","value":"危急（立即拨打 120 快速降温）","cf":1.0,"type":"assert"},{"key":"建议·EM-11","value":"① 立即拨打 120；② 转移到阴凉处，脱去多余衣物，用冷水浸泡或冰敷大血管处快速降温；③ 持续扇风，监测体温；④ 意识不清者不要喂水，防误吸。","cf":1.0,"type":"recommend"}],"cf":0.96,"priority":18,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-12","name":"触电（已脱离电源）","conditions":[{"key":"紧急情况类型","op":"==","value":"触电","required":true,"negate":false},{"key":"环境","op":"in","value":["家中","工厂工地"],"required":true,"negate":false}],"actions":[{"key":"分级:紧急（立即拨打 120 并监测）","value":"紧急（立即拨打 120 并监测）","cf":1.0,"type":"assert"},{"key":"建议·EM-12","value":"① 确认已断电，用干燥木棍等绝缘物使伤者脱离电源，切勿徒手拉拽；② 呼叫 120；③ 检查意识与呼吸，必要时 CPR；④ 即使表面正常也须就医，排查迟发性心律失常；⑤ 烧灼处用干净布覆盖。","cf":1.0,"type":"recommend"}],"cf":0.93,"priority":16,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-13","name":"触电致呼吸停止","conditions":[{"key":"紧急情况类型","op":"==","value":"触电","required":true,"negate":false},{"key":"呼吸状态","op":"in","value":["停止"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即 CPR + AED + 120）","value":"危急（立即 CPR + AED + 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-13","value":"① 立即拨打 120 并让人取 AED；② 开始 CPR（按压 100–120 次/分，深度 5–6 cm，30:2）；③ AED 到达后立即开机按语音提示除颤；④ 持续复苏直到急救人员接手，不要轻易停止。","cf":1.0,"type":"recommend"}],"cf":0.97,"priority":19,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-14","name":"溺水救上岸","conditions":[{"key":"紧急情况类型","op":"==","value":"溺水","required":true,"negate":false},{"key":"环境","op":"in","value":["水中"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即拨打 120）","value":"危急（立即拨打 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-14","value":"① 确保自身安全，将伤者救离水体并拨打 120；② 清理口鼻异物，开放气道；③ 无呼吸者先给 5 次人工呼吸，再按 30:2 做 CPR；④ 不要倒挂控水；⑤ 保暖并持续观察，即使醒着也须就医。","cf":1.0,"type":"recommend"}],"cf":0.95,"priority":17,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-15","name":"溺水后意识清醒","conditions":[{"key":"紧急情况类型","op":"==","value":"溺水","required":true,"negate":false},{"key":"意识状态","op":"in","value":["清醒"],"required":true,"negate":false}],"actions":[{"key":"分级:中度（保暖观察并就医）","value":"中度（保暖观察并就医）","cf":1.0,"type":"assert"},{"key":"建议·EM-15","value":"① 擦拭保暖，让伤者安静休息；② 观察是否咳嗽、胸闷、嗜睡等溺水后反应；③ 尽快送医检查，警惕迟发性肺水肿；④ 不要让其独自活动。","cf":1.0,"type":"recommend"}],"cf":0.85,"priority":9,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-16","name":"少量鼻出血","conditions":[{"key":"紧急情况类型","op":"==","value":"鼻出血","required":true,"negate":false},{"key":"出血情况","op":"==","value":"少量","required":true,"negate":false}],"actions":[{"key":"分级:轻度（自行止血）","value":"轻度（自行止血）","cf":1.0,"type":"assert"},{"key":"建议·EM-16","value":"① 坐直并稍前倾，不要仰头；② 用拇指食指捏住鼻翼软骨部分 10–15 分钟，期间不要松手查看；③ 额头冷敷；④ 止血后不要挖鼻，若反复出血就医。","cf":1.0,"type":"recommend"}],"cf":0.88,"priority":8,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-17","name":"大量鼻出血或意识异常","conditions":[{"key":"紧急情况类型","op":"==","value":"鼻出血","required":true,"negate":false},{"key":"意识状态","op":"in","value":["模糊","昏迷"],"required":true,"negate":false}],"actions":[{"key":"分级:紧急（立即拨打 120）","value":"紧急（立即拨打 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-17","value":"① 立即拨打 120；② 让伤者坐位前倾或侧卧，防止血液误吸；③ 持续捏鼻翼压迫，清理口鼻；④ 记录出血量与时间，等待急救。","cf":1.0,"type":"recommend"}],"cf":0.92,"priority":15,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-18","name":"普通扭伤","conditions":[{"key":"紧急情况类型","op":"==","value":"扭伤","required":true,"negate":false},{"key":"意识状态","op":"in","value":["清醒"],"required":true,"negate":false}],"actions":[{"key":"分级:轻度（RICE 原则处理）","value":"轻度（RICE 原则处理）","cf":1.0,"type":"assert"},{"key":"建议·EM-18","value":"① Rest 停止活动、避免负重；② Ice 用毛巾包冰袋冷敷 15–20 分钟，每 2–3 小时一次；③ Compression 弹性绷带适度加压；④ Elevation 抬高患肢；⑤ 48 小时内不要热敷、揉搓或饮酒。","cf":1.0,"type":"recommend"}],"cf":0.87,"priority":8,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-19","name":"户外扭伤无法立即就医","conditions":[{"key":"紧急情况类型","op":"==","value":"扭伤","required":true,"negate":false},{"key":"环境","op":"in","value":["户外"],"required":true,"negate":false}],"actions":[{"key":"分级:中度（固定后尽快就医）","value":"中度（固定后尽快就医）","cf":1.0,"type":"assert"},{"key":"建议·EM-19","value":"① 停止活动，用临时夹板或绷带固定；② 冰敷或冷泉水冷敷；③ 抬高患肢并减少移动；④ 尽快撤离并就医排除骨折，途中避免负重。","cf":1.0,"type":"recommend"}],"cf":0.83,"priority":9,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-20","name":"清醒者低血糖","conditions":[{"key":"紧急情况类型","op":"==","value":"低血糖","required":true,"negate":false},{"key":"意识状态","op":"in","value":["清醒"],"required":true,"negate":false}],"actions":[{"key":"分级:中度（立即补糖并观察）","value":"中度（立即补糖并观察）","cf":1.0,"type":"assert"},{"key":"建议·EM-20","value":"① 立即摄入约 15–20 g 快速糖（糖水、糖果、含糖饮料）；② 15 分钟后复测或评估，未缓解再补一次；③ 缓解后吃少量复合碳水；④ 记录发生原因，就医排查病因。","cf":1.0,"type":"recommend"}],"cf":0.89,"priority":11,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-21","name":"意识改变的低血糖","conditions":[{"key":"紧急情况类型","op":"==","value":"低血糖","required":true,"negate":false},{"key":"意识状态","op":"in","value":["模糊","昏迷"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即拨打 120，切勿喂食）","value":"危急（立即拨打 120，切勿喂食）","cf":1.0,"type":"assert"},{"key":"建议·EM-21","value":"① 立即拨打 120；② 让伤者侧卧，保持气道通畅，绝对不要强行喂水喂食，防误吸窒息；③ 保暖并监测呼吸；④ 若有胰高血糖素且经培训可依说明使用；⑤ 等待急救，不要自行 驾车 送医。","cf":1.0,"type":"recommend"}],"cf":0.95,"priority":17,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-22","name":"过敏伴呼吸困难","conditions":[{"key":"紧急情况类型","op":"==","value":"过敏休克","required":true,"negate":false},{"key":"呼吸状态","op":"in","value":["困难","停止"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即拨打 120）","value":"危急（立即拨打 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-22","value":"① 立即拨打 120，说明疑似过敏性休克；② 让伤者平卧、抬高下肢（呼吸困难可半坐位），保暖；③ 若有肾上腺素自动注射器，按说明大腿外侧肌注；④ 监测呼吸心跳，必要时 CPR；⑤ 即使缓解也必须就医观察。","cf":1.0,"type":"recommend"}],"cf":0.96,"priority":18,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-23","name":"过敏休克早期","conditions":[{"key":"紧急情况类型","op":"==","value":"过敏休克","required":true,"negate":false},{"key":"意识状态","op":"in","value":["清醒"],"required":true,"negate":false}],"actions":[{"key":"分级:紧急（平卧观察并尽快就医）","value":"紧急（平卧观察并尽快就医）","cf":1.0,"type":"assert"},{"key":"建议·EM-23","value":"① 立即停止接触可疑过敏原；② 平卧、抬高下肢、保暖；③ 观察皮疹、喉头紧缩、血压变化；④ 尽快就医；⑤ 出现呼吸困难或意识改变立即拨打 120。","cf":1.0,"type":"recommend"}],"cf":0.9,"priority":13,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-24","name":"心脏骤停无呼吸","conditions":[{"key":"紧急情况类型","op":"==","value":"心脏骤停","required":true,"negate":false},{"key":"呼吸状态","op":"in","value":["停止"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即 CPR + 120）","value":"危急（立即 CPR + 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-24","value":"① 立即呼叫 120 并让人取 AED；② 判断无呼吸无脉搏后立即 CPR：胸骨下半部按压，频率 100–120 次/分，深度 5–6 cm，按压与通气 30:2；③ 尽量不间断按压；④ AED 到达立即使用；⑤ 持续到专业人员接手。","cf":1.0,"type":"recommend"}],"cf":0.98,"priority":20,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-25","name":"心脏骤停现场有 AED","conditions":[{"key":"紧急情况类型","op":"==","value":"心脏骤停","required":true,"negate":false},{"key":"可用物资","op":"contains","value":"AED","required":true,"negate":false}],"actions":[{"key":"分级:危急（立即使用 AED 并 CPR）","value":"危急（立即使用 AED 并 CPR）","cf":1.0,"type":"assert"},{"key":"建议·EM-25","value":"① 开机后严格按 AED 语音提示操作，贴片位置按图示；② 分析心律时所有人离开患者；③ 电击后立即继续 CPR 2 分钟；④ 反复循环直至患者恢复或急救人员到达；⑤ 全程保持呼叫 120。","cf":1.0,"type":"recommend"}],"cf":0.97,"priority":19,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-26","name":"昏迷有呼吸","conditions":[{"key":"紧急情况类型","op":"==","value":"昏迷","required":true,"negate":false},{"key":"意识状态","op":"in","value":["昏迷"],"required":true,"negate":false},{"key":"呼吸状态","op":"in","value":["正常","困难"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即拨打 120）","value":"危急（立即拨打 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-26","value":"① 立即拨打 120；② 开放气道并置于稳定侧卧位，防止呕吐误吸；③ 检查呼吸与脉搏，必要时 CPR；④ 不要强行喂水、不要随意搬动（疑脊柱损伤时）；⑤ 保暖并守护至急救到达。","cf":1.0,"type":"recommend"}],"cf":0.95,"priority":17,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-27","name":"昏迷伴呼吸停止","conditions":[{"key":"紧急情况类型","op":"==","value":"昏迷","required":true,"negate":false},{"key":"呼吸状态","op":"in","value":["停止"],"required":true,"negate":false}],"actions":[{"key":"分级:危急（立即 CPR + 120）","value":"危急（立即 CPR + 120）","cf":1.0,"type":"assert"},{"key":"建议·EM-27","value":"① 立即呼叫 120；② 仰卧于坚硬平面，开放气道，立即 CPR 30:2；③ 取来 AED 并按提示使用；④ 不要因判断而延误按压；⑤ 持续复苏，直到专业救援接手。","cf":1.0,"type":"recommend"}],"cf":0.97,"priority":20,"description":"","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-EGG-01","name":"【隐藏】SOLCAT 急救侠 · 黄金四分钟","conditions":[{"key":"彩蛋关键词","op":"==","value":"solcat急救侠","required":true,"negate":false}],"actions":[{"key":"分级:SOLCAT 急救侠 · 黄金四分钟","value":"SOLCAT 急救侠 · 黄金四分钟","cf":1.0,"type":"assert"},{"key":"建议·EM-EGG-01","value":"隐藏身份解锁：心脏骤停后的 4 分钟是黄金救援时间。秘籍：识别骤停（无反应+无呼吸）→ 呼救取 AED → 高质量 CPR → 尽早除颤。平时参加正规急救培训，才能真正帮到他人。⚠️ 本条仍为科普，不能替代专业医疗救助。","cf":1.0,"type":"recommend"}],"cf":0.98,"priority":99,"description":"输入暗号 solcat急救侠 解锁","enabled":true,"tags":["院前处置","急救"],"fire_count":0},{"id":"EM-EGG-02","name":"【隐藏】开发者模式","conditions":[{"key":"开发者模式","op":"true","value":true,"required":true,"negate":false}],"actions":[{"key":"分级:SOLCAT 院前急救实验室首席","value":"SOLCAT 院前急救实验室首席","cf":1.0,"type":"assert"},{"key":"建议·EM-EGG-02","value":"Konami 秘籍生效：全部规则已展开。记住——先保证现场安全，再施救，及时呼救，等待并配合专业人员。推理，是一件很酷的事。","cf":1.0,"type":"recommend"}],"cf":0.98,"priority":98,"description":"Konami ↑↑↓↓←→←→BA 解锁","enabled":true,"tags":["院前处置","急救"],"fire_count":0}],"egg":"SOLCAT-ES-2K26"};
+(function(){
+  'use strict';
+  const CFG = {"groups": [{"key": "紧急情况类型", "title": "紧急情况类型", "type": "single", "options": ["烫伤", "割伤", "骨折", "噎食窒息", "中暑", "触电", "溺水", "鼻出血", "扭伤", "低血糖", "过敏休克", "心脏骤停", "昏迷"]}, {"key": "意识状态", "title": "伤者意识", "type": "single", "options": ["清醒", "模糊", "昏迷"]}, {"key": "呼吸状态", "title": "呼吸状态", "type": "single", "options": ["正常", "困难", "停止"]}, {"key": "出血情况", "title": "出血情况", "type": "single", "options": ["无", "少量", "大量"]}, {"key": "环境", "title": "环境", "type": "single", "options": ["家中", "户外", "水中", "公共场所", "工厂工地"]}, {"key": "可用物资", "title": "可用物资", "type": "multi", "options": ["纱布", "绷带", "冰袋", "夹板", "AED", "急救包", "无"], "hint": "可多选"}, {"key": "彩蛋关键词", "title": "神秘暗号", "type": "text", "hint": "输入暗号有惊喜"}], "resultPrefix": "分级:", "resultHeading": "紧急程度分级（按置信度排序）：", "resultIcon": "🚦", "resultEmpty": "未匹配到明确分级<br>请补全情况类型与伤者状态", "adviceTitle": "处置步骤（按顺序执行）：", "goals": ["分级:危急（立即拨打 120）", "分级:轻度（自行处理后观察）", "分级:SOLCAT 急救侠 · 黄金四分钟"], "eggWord": "solcat急救侠", "demo": {"紧急情况类型": "噎食窒息", "意识状态": "清醒", "呼吸状态": "困难", "出血情况": "无", "环境": "公共场所", "可用物资": []}, "demoToast": "已填入示例：噎食窒息 + 呼吸困难（请牢记：真实情况立即拨打 120）", "consoleLines": ["  ____             _   _       _   _", " / ___|  ___  _ __| |_(_) __ _| |_| |__", " \\___ \\ / _ \\| '__| __| |/ _` | __| '_ \\", "  ___) | (_) | |  | |_| | (_| | |_| | | |", " |____/ \\___/|_|   \\__|_|\\__,_|\\__|_| |_|", "", "  急救处置指导专家系统  ·  SOLCAT Expert Systems Lab", "  \"推理，是一件很酷的事。\"", "  Konami: ↑↑↓↓←→←→BA   |   暗号: solcat急救侠"]};
+
+  const kb=EE.KnowledgeBase.fromJSON(DOMAIN_KB);
+  const engine=new EE.InferenceEngine(kb,{strategy:'priority'});
+  const state={};
+  let devMode=false;
+  const $=id=>document.getElementById(id);
+
+  function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('on'),2600);}
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+  function buildFactsUI(){
+    const host=$('factGroups');host.innerHTML='';
+    CFG.groups.forEach(g=>{
+      const box=document.createElement('div');box.className='group';
+      const h=document.createElement('h3');
+      h.innerHTML=escapeHtml(g.title)+(g.hint?'<span class="hint">'+escapeHtml(g.hint)+'</span>':'');
+      box.appendChild(h);
+      state[g.key]=g.type==='multi'?new Set():'';
+      if(g.type==='text'){
+        const inp=document.createElement('input');inp.type='text';inp.id='fact-'+g.key;
+        inp.placeholder='例如：'+CFG.eggWord;
+        inp.addEventListener('input',()=>{state[g.key]=inp.value;updateCount();});
+        box.appendChild(inp);
+      }else{
+        const chips=document.createElement('div');chips.className='chips';
+        g.options.forEach(opt=>{
+          const lab=document.createElement('label');lab.className='chip';
+          const cb=document.createElement('input');cb.type=g.type==='multi'?'checkbox':'radio';
+          cb.name='g-'+g.key;cb.value=opt;
+          cb.addEventListener('change',()=>{
+            if(g.type==='multi'){cb.checked?state[g.key].add(opt):state[g.key].delete(opt);}
+            else state[g.key]=opt;
+            updateCount();
+          });
+          const sp=document.createElement('span');sp.textContent=opt;
+          lab.appendChild(cb);lab.appendChild(sp);chips.appendChild(lab);
+        });
+        box.appendChild(chips);
+      }
+      host.appendChild(box);
+    });
+    updateCount();
+  }
+
+  function updateCount(){
+    let n=0;
+    CFG.groups.forEach(g=>{if(g.type==='multi')n+=state[g.key].size;else if(state[g.key])n++;});
+    $('factCount').textContent='已选 '+n+' 项';
+  }
+
+  function collectFacts(){
+    const facts=[];
+    CFG.groups.forEach(g=>{
+      const v=state[g.key];
+      if(g.type==='multi'){if(v.size)facts.push(new EE.Fact(g.key,Array.from(v)));}
+      else if(g.type==='text'){if(v&&v.trim())facts.push(new EE.Fact(g.key,v.trim()));}
+      else if(v){facts.push(new EE.Fact(g.key,v));}
+    });
+    if(devMode)facts.push(new EE.Fact('开发者模式',true));
+    return facts;
+  }
+
+  function bar(cf){
+    const pct=Math.round(cf*100);
+    const color=cf>=.9?'linear-gradient(90deg,#dc2626,#f97316)':cf>=.75?'linear-gradient(90deg,#d97706,#f59e0b)':'linear-gradient(90deg,var(--accent),var(--accent2))';
+    return '<div class="bar"><i style="background:'+color+';width:'+pct+'%"></i></div>';
+  }
+
+  function render(){
+    const facts=collectFacts();
+    if(!facts.length){toast('请先勾选至少一项事实');return;}
+    const wm=engine.forward(facts);
+    const res=engine.results(wm);
+    const adv=engine.advice(wm);
+    const items=Object.keys(res).filter(k=>k.indexOf(CFG.resultPrefix)===0&&res[k].cf>0)
+      .map(k=>({name:res[k].value,cf:res[k].cf,source:res[k].source}))
+      .sort((a,b)=>b.cf-a.cf);
+    let html='';
+    if(items.length){
+      html+='<div style="font-size:13px;color:var(--muted);margin:2px 0 10px">'+CFG.resultHeading+'</div>';
+      items.forEach(c=>{
+        html+='<div class="res-card"><div class="res-top"><span class="res-name">'+CFG.resultIcon+' '+escapeHtml(c.name)+
+          '</span><span class="res-cf">'+(c.cf*100).toFixed(1)+'%</span></div>'+bar(c.cf)+
+          '<div class="cf-note">来源 '+escapeHtml(c.source)+' · CF='+c.cf.toFixed(3)+'</div></div>';
+      });
+    }else{
+      html+='<div class="empty"><span class="big">🤔</span>'+CFG.resultEmpty+'</div>';
+    }
+    if(adv.length){
+      html+='<div style="font-size:13px;color:var(--muted);margin:14px 0 8px">'+CFG.adviceTitle+'</div>';
+      adv.forEach(a=>{html+='<div class="advice"><span class="cf">'+(a.cf*100).toFixed(0)+'%</span>'+escapeHtml(a.text)+'</div>';});
+    }
+    $('results').innerHTML=html;
+    renderTrace(engine.explanation.steps);
+    buildGoals();
+    toast('推理完成：'+items.length+' 个结果');
+  }
+
+  function renderTrace(steps){
+    if(!steps||!steps.length){$('trace').innerHTML='<div class="empty">暂无推理步骤</div>';$('traceCount').textContent='';return;}
+    const names={start:'开始',assert:'写入',merge:'合并',override:'覆盖',fire:'触发',stop:'结束',goal:'目标',backward:'反向',conclude:'结论',warn:'警告',ask:'询问'};
+    let html='<div class="timeline">';
+    steps.forEach(s=>{
+      html+='<div class="step '+escapeHtml(s.kind)+'"><span class="k">'+escapeHtml(names[s.kind]||s.kind)+'</span> '+escapeHtml(s.message)+'</div>';
+    });
+    $('trace').innerHTML=html+'</div>';
+    $('traceCount').textContent=steps.length+' 步';
+  }
+
+  function buildGoals(){
+    const sel=$('goalSelect');const cur=sel.value;sel.innerHTML='';
+    CFG.goals.forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g.replace(CFG.resultPrefix,'');sel.appendChild(o);});
+    if(cur)sel.value=cur;
+  }
+
+  function reset(){
+    CFG.groups.forEach(g=>{
+      if(g.type==='text'){state[g.key]='';const el=$('fact-'+g.key);if(el)el.value='';}
+      else if(g.type==='multi'){state[g.key].clear();}
+      else state[g.key]='';
+    });
+    document.querySelectorAll('.chip input').forEach(c=>c.checked=false);
+    $('results').innerHTML='<div class="empty"><span class="big">'+CFG.resultIcon+'</span>'+CFG.resultEmpty+'</div>';
+    $('trace').innerHTML='<div class="empty">推理过程将逐步记录在此</div>';
+    $('traceCount').textContent='';$('backResult').textContent='';
+    updateCount();
+  }
+
+  function demo(){
+    reset();
+    Object.keys(CFG.demo).forEach(key=>{
+      const val=CFG.demo[key],g=CFG.groups.find(x=>x.key===key);
+      if(!g)return;
+      if(g.type==='multi')val.forEach(v=>state[key].add(v));
+      else state[key]=val;
+      document.querySelectorAll('.chip input').forEach(c=>{
+        if(c.name==='g-'+key&&(g.type==='multi'?val.indexOf(c.value)>=0:c.value===val))c.checked=true;
+      });
+    });
+    updateCount();toast(CFG.demoToast);
+  }
+
+  const KONAMI=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let kpos=0;
+  document.addEventListener('keydown',e=>{
+    const key=e.key.length===1?e.key.toLowerCase():e.key;
+    if(key===KONAMI[kpos]){kpos++;if(kpos===KONAMI.length){kpos=0;unlockDev();}}
+    else kpos=key===KONAMI[0]?1:0;
+  });
+  function unlockDev(){
+    devMode=true;$('devbox').classList.add('on');
+    let h='<p class="note">已解锁全部 '+kb.rules.length+' 条规则。隐藏规则以「【隐藏】」标记。</p>';
+    kb.rules.forEach(r=>{
+      const conds=r.conditions.map(c=>c.key+(c.negate?' ≠ ':' ')+c.op+' '+JSON.stringify(c.value)).join(' ∧ ');
+      h+='<div class="rule-row"><code>'+escapeHtml(r.id)+'</code><span>'+escapeHtml(r.name)+
+        ' <span style="color:#6b7280">IF '+escapeHtml(conds)+'</span></span><span class="cf">CF '+r.cf.toFixed(2)+'</span></div>';
+    });
+    $('devRules').innerHTML=h;
+    const inp=$('fact-彩蛋关键词');if(inp&&!inp.value){inp.value=CFG.eggWord;state['彩蛋关键词']=CFG.eggWord;updateCount();}
+    toast('🎉 Konami 秘籍生效 · 开发者模式已解锁');
+  }
+
+  $('runBtn').addEventListener('click',render);
+  $('resetBtn').addEventListener('click',reset);
+  $('demoBtn').addEventListener('click',demo);
+  $('backBtn').addEventListener('click',()=>{
+    const goal=$('goalSelect').value;if(!goal)return;
+    const engine2=new EE.InferenceEngine(kb,{strategy:'priority'});
+    const out=engine2.backward(goal,collectFacts());
+    $('backResult').innerHTML='<b>目标「'+escapeHtml(goal.replace(CFG.resultPrefix,''))+'」</b>：'+
+      (out.proved?'✅ 可证明':'❌ 当前事实不足以证明')+
+      '<br>反向链共 '+engine2.explanation.steps.length+' 步。完整轨迹已显示在下方时间线。';
+    renderTrace(engine2.explanation.steps);
+  });
+
+  $('kbSize').textContent='共 '+kb.rules.length+' 条规则';
+  buildFactsUI();buildGoals();
+  console.log('%c'+CFG.consoleLines.join('\n'),'color:'+getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()+';font-weight:bold;font-size:12px;line-height:1.4');
+})();
+</script>
+</body>
+</html>
